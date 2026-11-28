@@ -1,5 +1,41 @@
 # Atomic substrate: implementation status ledger
 
+## Current cursor (28 November 2026)
+
+**T1 passed its first real run.** On native macOS ARM64, the opt-in tracer ran one
+confirmed task with the real `codex` provider and the real pinned native host. It
+retained exactly one admission and one Git contribution changing only `src/fees.js`,
+and the unchanged Node test passed on the recorded commit. The real host returned
+positive recorded-code hits, excluded the uncommitted sentinel, and reopened the same
+derived generation after a process restart with no second run or contribution. The
+report's outcome is `passed` with all seven phases. Git stays source authority, and
+ordinary Atomic workspaces stay disabled.
+
+| Claim | Command | Result | Evidence |
+|---|---|---|---|
+| Real T1 scenario | `target/debug/atomic-tracer --directory /private/tmp/iat-20261128T005925Zf15 --host atomic-host/target/debug/intent-atomic-host --provider codex` (intentd `63385e0`) | Exit 0; seven phases; commit `0fcf276`, tree `e0db1ee`; derived generation `c2b8ffc5…`; test exit 0 | `/private/tmp/iat-20261128T005925Zf15/report.{json,md}` |
+| Ledger counts | SQLite read of that run's `work_t1_evidence` and `agent_session` | One admission, binding, contribution and agent; the recorded commit changes only `src/fees.js` | Same run directory |
+| Changed-code gates | `cargo fmt --all --check`; `cargo clippy --locked -p intent-acp -p intent-services -p intentd --all-targets --features intentd/atomic-tracer -- -D warnings`; the ACP mapping, tracer, attribution, file-tracking and auto-commit test cohorts | All pass | Run before the commit |
+
+The run needed five intentd fixes, in seam order (intentd `6438876` and `63385e0`). The tracer marked tasks with an
+invalid `todo` status. Intent never attributed provider-native edits reported only as
+ACP `diff` content, so codex's patch edits were never auto-committed; this is a
+product-wide fix (plan D3). The tracer compared the host's path-scoped query
+visibility digest with the unscoped preparation digest. The restart reopened in the
+same process, where Services state from the provider turn keeps the exclusive
+database lease; the tracer now restarts as a separate process, as the daemon does.
+Its teardown also now follows the daemon's shutdown order.
+
+Outside the code, codex failed in this agent environment until its injected empty
+`SSL_CERT_FILE` was unset. A claude-code probe edited through a shell `sed`, which
+tool events cannot attribute. Shell-command edits stay an attribution limit.
+
+Still open from T1 are the task/evidence UI ticket (no frontend surface yet), the
+full `make check` and `make test` gates, and pinning these fixes upstream. T2 needs an
+admitted Linux namespace runtime. See the
+[27 November review](../reviews/atomic-substrate-plan-review-2026-11-27.md) for the
+strategy.
+
 **19 November execution status:** the [current reconciliation journal](atomic-reconciliation-execution-2026-11-19.md)
 records preserved source, local integration commits and current gates. The opt-in CLI
 builds; its real attempted run failed before provider admission because local host
