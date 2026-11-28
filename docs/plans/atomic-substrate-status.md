@@ -31,12 +31,48 @@ Outside the code, codex failed in this agent environment until its injected empt
 tool events cannot attribute. Shell-command edits stay an attribution limit.
 
 The full `make check` now passes at intentd `036245e`, after its discovery lint caught the
-Atomic crates missing from intentd's AGENTS.md. `make test` refuses to start on macOS:
-its callback fixture requires a Linux x64 host, so the full suite is unrun.
+Atomic crates missing from intentd's AGENTS.md. `make test` refuses to start on macOS
+because its callback fixture requires a Linux x64 host, so it ran in Docker (below).
 
-Still open from T1 are the task/evidence UI ticket (no frontend surface yet), a
-Linux x64 `make test` run, and pinning these fixes upstream. T2 needs an
-admitted Linux namespace runtime. See the
+**The tracer-report ticket is done, so all three T1 tickets now have a real surface.**
+`task.workEvidence` was only an unavailable default in the reconciled daemon. It now
+reads the minimum T1 ledger: a confirmed-run index and the exact run detail, with no
+fallback to the current assignment, plus a partial confirmed-plan index (SQLite `0198`,
+Postgres `0010`). The run detail carries an optional `derivedQuery`: the tracer's
+retained task/run-to-query association, digest-checked and re-validated, attached only
+for the exact binding, and always `nativeTaskLinkage: false`. The frontend shows it in the
+existing run-evidence panel as "Recorded-code query (experimental)".
+
+| Claim | Command | Result | Evidence |
+|---|---|---|---|
+| Report source run | `atomic-tracer --directory /private/tmp/iat-20261128T025454Zui ... --provider codex` (intentd `5b87273`) | Seven phases; association `732af232…`, 5,562 bytes; commit `2c1d335` | `/private/tmp/iat-20261128T025454Zui/report.{json,md}` |
+| Read over the real socket | `task.workEvidence` run query against a sandbox daemon on a copy of that run's data | `derivedQuery`: commit `2c1d335`, tree `e0db1ee`, hit `src/fees.js:1` `Math.round`, test exit 0, `importedGitSnapshot` | Sandbox QA log |
+| Shown in the app | `make dev-sandbox-stack DEV_DATA_DIR=<copy>`; task, Recorded work, View first turn | Section renders every field, at 1440 px and at 390 px with the task pane open | `/private/tmp/iat-20261128T025454Zui/ui-shots/` |
+| intentd gates | `make check`; store, services, transport (360), Postgres 16 and real TLS WSS tests | All pass | intentd `5b87273` |
+| Frontend gates | Focused tests (44), Prettier, ESLint; `verify:changed` | 12 of 14 checks pass; the other two fail only on 4 inventory tests that fail identically on the untouched `55a341ba` | cloudlands-fe `51d03acc` |
+| Protocol docs | Doc link, line-length and table checks; `make check-atomic-delivery-plan` | Pass; 361 definitions retained | monorepo `bd4336cf` |
+
+The four frontend inventory failures (`listView` count 35 over its ceiling of 33, and
+three caller-inventory snapshots) predate this work and belong to the fork's drift.
+
+**The full Linux x64 `make test` shows no failure caused by these changes.** It ran in
+an amd64 Docker container under Rosetta, with test time limits tripled. Every failure
+reproduced on unchanged intentd `27e1957`, or passed when rerun on an idle machine.
+
+| Claim | Command | Result | Evidence |
+|---|---|---|---|
+| Full suite, change set | `NO_FAIL_FAST=1 make test` at intentd `036245e` (6,227 s, run alongside frontend checks) | 18,503 passed, 87 failed, 4 timed out, 40 flaky | `linux-x64/full-test.log` |
+| Full suite, baseline | The same command at intentd `27e1957` on an idle machine (3,908 s) | 18,539 passed, 51 failed, 2 timed out; 50 of those failures shared with the change set | `linux-x64/base-full-test.log` |
+| Change-set-only failures | `make test-select` of those 37 at intentd `5b87273`, idle | 36 pass; one budget test fails twice | `linux-x64/rerun-test.log` |
+| That last test, alone | Three solo `make test-select` runs at each of `27e1957` and `5b87273` | 6 of 6 pass in 19.3 to 19.9 s | `linux-x64/one-{base,ours}-*.log` |
+
+The change-set-only failures sit in the same timing-budget modules as the shared ones:
+repository callback delivery, read policy, remote liveness. The only baseline-only failure
+is the AGENTS.md crate-list lint that intentd `036245e` fixed. Logs are under
+`/private/tmp/iat-20261128T025454Zui/linux-x64/`.
+
+Still open from T1 is pinning these fixes upstream. T2 needs an admitted Linux namespace
+runtime and is waiting for your go-ahead on that approach. See the
 [27 November review](../reviews/atomic-substrate-plan-review-2026-11-27.md) for the
 strategy.
 
