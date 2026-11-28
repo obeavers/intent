@@ -30,8 +30,12 @@ Outside the code, codex failed in this agent environment until its injected empt
 `SSL_CERT_FILE` was unset. A claude-code probe edited through a shell `sed`, which
 tool events cannot attribute. Shell-command edits stay an attribution limit.
 
-Still open from T1 are the task/evidence UI ticket (no frontend surface yet), the
-full `make check` and `make test` gates, and pinning these fixes upstream. T2 needs an
+The full `make check` now passes at intentd `036245e`, after its discovery lint caught the
+Atomic crates missing from intentd's AGENTS.md. `make test` refuses to start on macOS:
+its callback fixture requires a Linux x64 host, so the full suite is unrun.
+
+Still open from T1 are the task/evidence UI ticket (no frontend surface yet), a
+Linux x64 `make test` run, and pinning these fixes upstream. T2 needs an
 admitted Linux namespace runtime. See the
 [27 November review](../reviews/atomic-substrate-plan-review-2026-11-27.md) for the
 strategy.
