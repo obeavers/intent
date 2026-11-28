@@ -795,6 +795,41 @@ page reports returned records, retained-page completeness, and byte truncation.
 The whole result is limited to 128 KiB. This endpoint performs no native work,
 polling, task write, confirmation, adoption, or completion.
 
+A run detail (`kind: "run"`) may carry an optional `derivedQuery`, the tracer's
+retained association between this run and a derived Atomic query:
+
+```ts
+derivedQuery?: {
+  authority: "intent-composed-evidence";
+  provenance: "importedGitSnapshot";   // Atomic read basis provenance
+  nativeTaskLinkage: false;            // basis.taskRevision is null
+  source: { commit: string; tree: string };  // 40-hex each
+  derivedGeneration: string;           // preparation.index.generation
+  indexEpoch: number;
+  queryVersion: number;
+  ontologyVersion: string;
+  coverageComplete: boolean;
+  truncated: boolean;                  // any truncation reason present
+  hits: { path: string; line?: number; preview: string }[];  // <= 20, preview <= 1024 chars
+  testObservation: {
+    command: string[]; exitCode: number; logDigest: string; fixedTestDigest: string;
+  };
+  association: { digest: string; length: number };  // retained blob, sha256 hex
+}
+```
+
+The daemon reads it from the retained `atomic-tracer` evidence blob of kind
+`task-query-association` for the run's binding, re-checks the blob's digest and
+length, and validates the decoded association. It attaches the field only when the
+association's admitted `bindingId` equals the run's `bindingId`, and omits it when
+no association is retained for that exact binding. A retained blob that fails the
+digest, length, or validation check makes the run detail an error, never a silent
+omission. `hits` are the corrected query facts, not raw search output.
+
+Intent composes this evidence. `nativeTaskLinkage: false` says Atomic itself holds
+no task linkage for it. It isn't a check receipt, a review, an adoption, or task
+completion, and it leaves checks, reviews, and settlement `unavailable`.
+
 **`task.setRelations` details.**
 
 replaces the task's relation lists on `TaskMetadata` and echoes them normalized (deduped, first-seen order).

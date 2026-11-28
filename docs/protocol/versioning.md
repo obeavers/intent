@@ -38,6 +38,14 @@ totalObjects, receivedBytes?, bytesPerSecond? }` parsed from git's progress line
 frame re-emits when only these counters change ([§6.5](./06-events.md)). Older clients
 ignore the key; older daemons never send it, so clients show it only when present.
 
+Also within 18.0 (additive optional result field; presence-detected; no method-catalog
+change, so no version bump): **task evidence derived query**. A `task.workEvidence`
+run detail may carry `derivedQuery`, the tracer's retained run-to-query association
+([retained first-turn evidence](./methods/notes-tasks.md#54-task)). It is omitted when
+no association is retained for the exact binding. It's Intent-composed evidence with
+`nativeTaskLinkage: false`, not a check receipt, review, adoption or completion. Older
+daemons never send it, so clients show it only when present.
+
 Also within 18.0 (behavioral change, no method-catalog change, so no version bump):
 **shared quick action defaults deprecated**. `quickActions.defaultModel` and
 `quickActions.defaultReasoningEffort` are folded into each action's
